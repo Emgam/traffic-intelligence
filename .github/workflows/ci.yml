@@ -1,0 +1,95 @@
+# Continuous integration on GitHub-hosted runners.
+# Cost: standard runners are free for public repositories; private repositories on GitHub Free
+# draw on the monthly included allowance. Keep the Actions budget at $0 so overage blocks
+# instead of billing. Both jobs together typically take a few minutes per push.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHON_VERSION: "3.12"
+  JAVA_VERSION: "17"
+  TRAFFIC_PROFILE: ci
+
+jobs:
+  spark-tests:
+    name: Lint and Spark tests (Python 3.12, Java 17)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Java 17 (PySpark 4.x requires Java 17+)
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: |
+            requirements/base.txt
+            requirements/dev.txt
+            requirements/colab.txt
+
+      - name: Install development dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements/dev.txt
+
+      - name: Check that the Colab requirements still resolve (dry run, nothing installed)
+        run: pip install --dry-run --quiet -r requirements/colab.txt
+
+      - name: Lint and formatting
+        run: |
+          ruff check .
+          ruff format --check .
+
+      - name: Notebooks must be committed without outputs
+        run: nbstripout --verify notebooks/*.ipynb
+
+      - name: Unit tests (synthetic data, local Spark)
+        run: python -m pytest -q
+
+  dashboard:
+    name: Dashboard without Spark and bundle check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: dashboard/requirements.txt
+
+      - name: Install dashboard dependencies only (same as Streamlit Community Cloud)
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r dashboard/requirements.txt "$(grep -E '^pytest==' requirements/dev.txt)"
+
+      - name: Dashboard bundle size and content check (max 20 MiB)
+        run: python scripts/check_dashboard_bundle.py
+
+      - name: Dashboard tests
+        run: >-
+          python -m pytest -q
+          tests/dashboard
+          tests/test_bundle_check.py
+          tests/test_dashboard_isolation.py

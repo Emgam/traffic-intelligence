@@ -1,0 +1,88 @@
+# Project configuration (single source of truth for reusable settings).
+#
+# Rules:
+#   * All paths are RELATIVE to the project root. Absolute paths are rejected by src/common/config.py.
+#   * No credentials here, ever. Credentials come from Colab Secrets or environment variables.
+#   * A profile (local | colab | ci) is selected via TRAFFIC_PROFILE or auto-detected,
+#     and its values are deep-merged over the base values below.
+
+project:
+  name: traffic-intelligence
+
+paths:
+  raw_dir: data/raw
+  processed_dir: data/processed
+  streaming_input_dir: data/streaming_input
+  models_dir: models
+  outputs_dir: outputs
+  checkpoints_dir: checkpoints
+  dashboard_data_dir: dashboard/data
+
+dataset:
+  uci_id: 492
+  name: Metro Interstate Traffic Volume
+  landing_page: https://archive.ics.uci.edu/dataset/492/metro+interstate+traffic+volume
+  # Column names and timestamp format are EXPECTATIONS from the UCI documentation.
+  # Phase 2 verifies them against the downloaded file before anything relies on them.
+  timestamp_column: date_time
+  timestamp_format: "yyyy-MM-dd HH:mm:ss"
+  target_column: traffic_volume
+
+spark:
+  app_name: traffic-intelligence
+  master: "local[*]"
+  conf:
+    spark.driver.memory: 2g
+    # Default is 200; far too many for ~48k rows. Small partitions = less scheduling overhead.
+    spark.sql.shuffle.partitions: "8"
+    # date_time values are naive local wall-clock times. Fixing the session time zone to UTC
+    # guarantees Spark never shifts them (e.g. around daylight-saving transitions).
+    spark.sql.session.timeZone: UTC
+    spark.sql.execution.arrow.pyspark.enabled: "true"
+    spark.ui.showConsoleProgress: "false"
+
+# Confirmed methodological decisions (Phase 0). Enforced from Phase 3 onwards.
+forecasting:
+  horizon_hours: 1                 # predict hour t+1 using only information available at hour t
+  weather_policy: last_observed    # never use weather observed at t+1 (not available at prediction time)
+
+# Provisional chronological split. Confirmed or revised after the Phase 2 coverage analysis.
+splits:
+  train_end: "2016-12-31 23:00:00"
+  validation_end: "2017-12-31 23:00:00"
+  test_end: "2018-09-30 23:00:00"
+
+streaming:
+  replay_interval_seconds: 2.0
+  max_files_per_trigger: 1
+
+dashboard_bundle:
+  max_total_mb: 20
+  max_file_mb: 10
+
+mlflow:
+  experiment_prefix: traffic
+
+dagshub:
+  # Fill these in once (not secret). The bootstrap builds the MLflow and DVC URLs from them.
+  repo_owner: CHANGE_ME
+  repo_name: traffic-intelligence
+  dvc_remote_name: dagshub
+
+logging:
+  level: INFO
+
+profiles:
+  local: {}
+  colab:
+    spark:
+      conf:
+        # Colab Free typically provides ~12 GB RAM (not guaranteed); 4g leaves headroom for Python.
+        spark.driver.memory: 4g
+  ci:
+    spark:
+      master: "local[2]"
+      conf:
+        spark.driver.memory: 1g
+        spark.sql.shuffle.partitions: "2"
+        spark.ui.enabled: "false"

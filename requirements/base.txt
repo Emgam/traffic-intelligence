@@ -1,0 +1,11 @@
+# Core runtime for every Spark job (Colab, CI, optional local runs).
+# Pins verified together on Python 3.11-3.14 in Phase 1 (see docs/architecture.md, section 7).
+#
+# PySpark 4.2.x needs Java 17/21/25 and Python >= 3.10. Its documentation requires
+# pandas >= 2.2.0 and < 3.0.0, but its package metadata does NOT enforce the upper bound,
+# so pandas must stay pinned here or pip may install pandas 3.x.
+pyspark==4.2.1
+pandas==2.3.3
+pyarrow==22.0.0
+numpy==2.3.5
+PyYAML==6.0.3

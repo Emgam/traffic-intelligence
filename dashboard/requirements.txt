@@ -1,0 +1,7 @@
+# Streamlit Community Cloud environment. MUST NOT contain pyspark or Java-dependent packages.
+# Community Cloud uses this file (next to the entrypoint) in preference to the root requirements.txt.
+streamlit==1.68.0
+plotly==7.2.0
+pandas==2.3.3
+pyarrow==22.0.0
+numpy==2.3.5

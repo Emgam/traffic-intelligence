@@ -1,0 +1,64 @@
+# ---------------------------------------------------------------------------
+# Secrets and local credentials (never commit)
+# ---------------------------------------------------------------------------
+.env
+.env.*
+*.pem
+*.key
+.streamlit/secrets.toml
+.dvc/config.local
+
+# ---------------------------------------------------------------------------
+# Data, models and generated outputs: versioned with DVC on DagsHub, not Git.
+# Folders are kept via .gitkeep; DVC pointer files (*.dvc) and the .gitignore
+# files DVC writes inside these folders remain trackable.
+# ---------------------------------------------------------------------------
+data/**
+!data/**/
+!data/**/.gitkeep
+!data/**/*.dvc
+!data/**/.gitignore
+
+models/**
+!models/**/
+!models/**/.gitkeep
+!models/**/*.dvc
+!models/**/.gitignore
+
+outputs/**
+!outputs/**/
+!outputs/**/.gitkeep
+!outputs/**/*.dvc
+!outputs/**/.gitignore
+
+# Spark streaming checkpoints live only on the Colab VM's local disk.
+checkpoints/**
+!checkpoints/.gitkeep
+
+# The dashboard bundle (dashboard/data/) IS committed on purpose; CI checks its size.
+
+# ---------------------------------------------------------------------------
+# Spark, MLflow and tooling by-products
+# ---------------------------------------------------------------------------
+spark-warehouse/
+metastore_db/
+derby.log
+*.crc
+mlruns/
+mlartifacts/
+
+# ---------------------------------------------------------------------------
+# Python, notebooks, editors
+# ---------------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+.venv/
+venv/
+*.egg-info/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

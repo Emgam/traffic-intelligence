@@ -1,0 +1,3 @@
+# Convenience entry point: the full pipeline environment used in Google Colab.
+# The Streamlit dashboard uses dashboard/requirements.txt instead.
+-r requirements/colab.txt

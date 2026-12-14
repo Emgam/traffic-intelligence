@@ -1,0 +1,12 @@
+# Google Colab environment: Spark runtime + experiment tracking + data versioning.
+# Installed by scripts/colab_bootstrap.py.
+-r base.txt
+
+# MLflow client only (no tracking server, no UI): we log to DagsHub's hosted server.
+# DagsHub states MLflow 3.x support (client >= 3.1). The bootstrap's --write-test
+# confirms this exact client version against your DagsHub repo; see README "Troubleshooting".
+mlflow-skinny==3.18.1
+
+# DVC + S3 plugin: DagsHub's current docs configure its storage as an S3-compatible remote.
+dvc==3.67.1
+dvc-s3==3.3.0
